@@ -5,6 +5,7 @@
     <!-- Internet: nur für die Online-Suche (gemeinfreie/freie Noten) auf ausdrücklichen Knopfdruck. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <application
+        android:name=".PianoApp"
         android:label="PianoFlow"
         android:supportsRtl="true"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">

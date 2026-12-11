@@ -1,5 +1,8 @@
 package de.pianoflow
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -7,8 +10,16 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.ui.unit.dp
+import java.io.File
 import androidx.compose.ui.Modifier
 import androidx.compose.runtime.*
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -21,6 +32,19 @@ import de.pianoflow.ui.theme.EffectOverlay
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Ist die App beim letzten Start abgestürzt, zeigen wir die Fehlermeldung an, statt sofort wieder zu schließen.
+        val crashFile = File(filesDir, "crash.txt")
+        if (crashFile.exists()) {
+            val text = runCatching { crashFile.readText() }.getOrDefault("(Fehlermeldung nicht lesbar)")
+            setContent {
+                MaterialTheme {
+                    CrashScreen(text,
+                        onCopy = { (getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("PianoFlow-Absturz", text)) },
+                        onRetry = { crashFile.delete(); recreate() })
+                }
+            }
+            return
+        }
         val repo = SettingsRepository(applicationContext)
         Library.init(applicationContext)
         MyFiles.init(applicationContext)
@@ -63,3 +87,17 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+@androidx.compose.runtime.Composable
+private fun CrashScreen(text: String, onCopy: () -> Unit, onRetry: () -> Unit) {
+    Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text("PianoFlow ist beim letzten Start abgestürzt", style = MaterialTheme.typography.titleLarge)
+        Text("Tippe auf „Kopieren“ und schicke mir den Text. Dann kann ich den Fehler genau beheben.", style = MaterialTheme.typography.bodyMedium)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(onClick = onCopy) { Text("Kopieren") }
+            OutlinedButton(onClick = onRetry) { Text("Nochmal starten") }
+        }
+        SelectionContainer(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+            Text(text, style = MaterialTheme.typography.bodySmall)
+        }
+    }
+}
