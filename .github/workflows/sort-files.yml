@@ -1,0 +1,49 @@
+
+name: Kotlin-Dateien automatisch einsortieren
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sort:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Dateien einsortieren
+        shell: bash
+        run: |
+          set -e
+          while IFS= read -r -d '' file; do
+            name=$(basename "$file")
+            package=$(grep -m1 '^package ' "$file" | sed 's/^package //; s/\r$//')
+            if [ -z "$package" ]; then
+              echo "Übersprungen: $file (keine package-Zeile)"
+              continue
+            fi
+            target="app/src/main/java/${package//./\/}/$name"
+            if [[ "$name" == *Test.kt ]]; then
+              target="app/src/test/java/${package//./\/}/$name"
+            fi
+            mkdir -p "$(dirname "$target")"
+            if [ -e "$target" ]; then
+              echo "Übersprungen: Ziel existiert: $target"
+              continue
+            fi
+            git mv "$file" "$target"
+            echo "Verschoben: $file -> $target"
+          done < <(find . -maxdepth 1 -type f -name '*.kt' -print0)
+
+      - name: Änderungen speichern
+        run: |
+          if ! git diff --cached --quiet; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "Kotlin-Dateien automatisch einsortieren"
+            git push
+          else
+            echo "Keine Dateien zu verschieben."
+          fi
