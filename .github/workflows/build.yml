@@ -17,9 +17,6 @@ jobs:
           distribution: temurin
           java-version: 17
 
-      - name: Android SDK einrichten
-        uses: android-actions/setup-android@v3
-
       - name: APK bauen
         run: |
           chmod +x gradlew
